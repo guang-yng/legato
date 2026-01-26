@@ -4,10 +4,9 @@ from typing import List, Dict
 from utils.split_abc import count_beats
 from copy import deepcopy
 
-DEBUG=True
+DEBUG=False
 
 def parse_voice_to_staff(score_directive: str) -> Dict[str, int]:
-    print(score_directive)
     voice2staff = {}
     staff_cnt = 0
     # Find grouped voices
@@ -92,9 +91,6 @@ def split_single_voice_into_measures(voice_content: str, initial_bpm: int, is_fi
 def create_dummy_line(voice_content: str, bpm: int, is_first_system: bool, is_last_system: bool, keep_clef_change: bool) -> str:
     if voice_content.endswith('$'):
         voice_content = voice_content[:-1]
-        has_new_line = True
-    else:
-        has_new_line = False
     measures, has_pickup, new_bpm = split_single_voice_into_measures(voice_content, bpm, is_first_system, is_last_system)
     dummy_line = ''
     for measure in measures:
@@ -110,7 +106,6 @@ def create_dummy_line(voice_content: str, bpm: int, is_first_system: bool, is_la
                 dummy_line += segment
             else:
                 beats = count_beats(prefix) - previous_beats
-                print(prefix, count_beats(prefix), beats)
                 previous_beats = count_beats(prefix)
                 if abs(beats) < 1e-5:
                     continue
@@ -118,7 +113,6 @@ def create_dummy_line(voice_content: str, bpm: int, is_first_system: bool, is_la
                     valid_p = None
                     for p in [2, 3, 4]:
                         if abs(beats * p - int(beats * p + 0.5)) < 1e-5:
-                            print("found valid p ", p)
                             valid_p = p
                             numerator = int(beats * valid_p + 0.5)
                             beats = f"{numerator if numerator != 1 else ''}/{valid_p if valid_p != 2 or numerator != 1 else ''}"
@@ -139,9 +133,6 @@ def create_dummy_line(voice_content: str, bpm: int, is_first_system: bool, is_la
         else:
             dummy_line = ending
     
-    if has_new_line:
-        dummy_line += '$'
-
     return dummy_line, new_bpm
 
 
@@ -171,17 +162,10 @@ def merge_voice_body(voice_ids: List[str], voice_contents: List[str], initial_bp
                     system_voice_id_to_content[cur_voice] = ''
                 system_voice_id_to_content[cur_voice] += line
 
-
-        print("--------------------------------")
-        print(system)
-        print("********************************")
-        print(system_voice_id_to_content)
-        print("--------------------------------")
-
         new_bpms = []
         for voice in voice_ids:
             if voice in system_voice_id_to_content:
-                voice_id_to_content[voice] += system_voice_id_to_content[voice]
+                voice_id_to_content[voice] += system_voice_id_to_content[voice] + '\n'
             else:
                 voices_on_same_staff = staff2voice[voice2staff[voice]]
 
@@ -195,7 +179,7 @@ def merge_voice_body(voice_ids: List[str], voice_contents: List[str], initial_bp
                     dummy_line, new_bpm = create_dummy_line(list(system_voice_id_to_content.values())[0], cur_bpm, system_idx == 0, system_idx == len(voice_contents) - 1, keep_clef_change=False)
                 else:
                     dummy_line, new_bpm = create_dummy_line(system_voice_id_to_content[voice_on_same_staff], cur_bpm, system_idx == 0, system_idx == len(voice_contents) - 1, keep_clef_change=True)
-                voice_id_to_content[voice] += dummy_line + '$'
+                voice_id_to_content[voice] += dummy_line + '$\n'
                 new_bpms.append(new_bpm)
         if len(new_bpms) == 0:
             continue
@@ -205,18 +189,57 @@ def merge_voice_body(voice_ids: List[str], voice_contents: List[str], initial_bp
     merged_voice_body = ''
     for voice_id in sorted(voice_ids, key=lambda x: int(x)):
         merged_voice_body += f'V:{voice_id}\n'
-        merged_voice_body += voice_id_to_content[voice_id].strip() + '\n'
+        merged_voice_body += voice_id_to_content[voice_id]
 
     return merged_voice_body
 
 
 def merge_abc(abc_contents: List[str]) -> str:
-    abc_contents = deepcopy(abc_contents)
+    try:
+        return merge_abc_by_voice(deepcopy(abc_contents))
+    except:
+        pass
+    return abc_contents[0]
+
+def concat_abc_by_voice(abc_contents: List[str]) -> str:
+    match = re.search(r'V:\d+', abc_contents[0])
+    if match is None:
+        raise ValueError(f"Error: V: not found in {abc_contents[0]}")
+    header = abc_contents[0][:match.start()]
+    first_system = abc_contents[0][match.start():]
+    abc_contents[0] = first_system
+    
+    score_directive = ''
+    voice_content = {}
+    voice_headers = {}
+    for abc_system in abc_contents:
+        cur_voice_id = '1'
+        for line in abc_system.strip().split('\n'):
+            if line.startswith(r'%%score'):
+                score_directive = line + '\n'
+                continue
+            if line.startswith('V:'):
+                voice_id = line.split(' ')[0].split(':')[1].strip()
+                if voice_id not in voice_headers:
+                    voice_headers[voice_id] = line + '\n'
+                    voice_content[voice_id] = line.split(' ')[0] + '\n'
+                cur_voice_id = voice_id
+            else:
+                voice_content[cur_voice_id] += line + '\n'
+    
+    m = re.search(r'X:1\n', header)
+    if m is not None:
+        header = header[:m.start()] + m.group(0).replace('\n', '\n'+score_directive ) + header[m.end():]
+    else:
+        header = score_directive + header
+
+    return header + ''.join(voice_headers.values()) + ''.join(voice_content.values())
+    
+def merge_abc_by_voice(abc_contents: List[str]) -> str:
     voice_ids = sorted(list(set(re.findall(r'V:(\d+)', ''.join(abc_contents)))))
     match = re.search(r'V:\d+', abc_contents[0])
     if match is None:
-        print(abc_contents[0])
-        raise ValueError("Error: V: not found in {abc_contents[0]}")
+        raise ValueError(f"Error: V: not found in {abc_contents[0]}")
     header = abc_contents[0][:match.start()]
     first_system = abc_contents[0][match.start():]
     abc_contents[0] = first_system
@@ -260,6 +283,7 @@ def merge_abc(abc_contents: List[str]) -> str:
             if DEBUG:
                 raise ValueError(f"Error: voice {voice_id} has conflicting clefs in {abc_contents[0]}")
             else:
+                print(f"Warning: voice {voice_id} has conflicting clefs in {abc_contents[0]}")
                 continue
         staff2clef[voice2staff[voice_id]] = clef
 

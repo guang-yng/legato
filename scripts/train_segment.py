@@ -86,6 +86,7 @@ def main():
     # all_special_tokens = torch.tensor([tokenizer.bos_token_id, tokenizer.eos_token_id, tokenizer.pad_token_id, *tokenizer.additional_special_tokens_ids, 0])
     # abc_tokens = torch.tensor([token_id for token_id in tokenizer.get_vocab().values() if token_id not in all_special_tokens])
     tokenizer.truncation_side = 'left'
+    image_token_id = tokenizer.convert_tokens_to_ids('<|image|>')
 
     def collate_fn(examples):
         # data = {}
@@ -141,7 +142,7 @@ def main():
             truncation=True,
             return_tensors='pt'
         )
-        img_token_idx = (outputs['input_ids'] == 4096).long().argmax(dim=-1)
+        img_token_idx = (outputs['input_ids'] == image_token_id).long().argmax(dim=-1)
         mask = torch.arange(outputs['input_ids'].shape[1]).repeat(outputs['input_ids'].shape[0], 1) <= img_token_idx.unsqueeze(-1)
         outputs['labels'] = outputs['input_ids'].clone().masked_fill(
             mask, -100
@@ -153,10 +154,7 @@ def main():
             if outputs[key].shape[1] > 2048:
                 print(key)
                 breakpoint()
-        if not (outputs['input_ids'] == 4096).any(dim=-1).all():
-            torch.save(outputs, f"outputs/legato-segment-lr-3e-4/debug.pt")
-            breakpoint()
-        assert (outputs['input_ids'] == 4096).any(dim=-1).all(), f"Image tokens are not masked {outputs['input_ids'].tolist()}"
+        assert (outputs['input_ids'] == image_token_id).any(dim=-1).all(), f"Image tokens are not masked {outputs['input_ids'].tolist()}"
         return outputs
 
     # special_tokens = [tokenizer.bos_token_id, tokenizer.eos_token_id, tokenizer.pad_token_id, -100]
