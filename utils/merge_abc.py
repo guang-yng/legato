@@ -195,10 +195,11 @@ def merge_voice_body(voice_ids: List[str], voice_contents: List[str], initial_bp
 
 
 def merge_abc(abc_contents: List[str]) -> str:
-    try:
-        return merge_abc_by_voice(deepcopy(abc_contents))
-    except:
-        pass
+    for i in range(len(abc_contents), 1, -1):
+        try:
+            return merge_abc_by_voice(deepcopy(abc_contents[:i]))
+        except:
+            pass
     return abc_contents[0]
 
 def concat_abc_by_voice(abc_contents: List[str]) -> str:
