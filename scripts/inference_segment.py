@@ -8,14 +8,8 @@ from datasets import load_from_disk
 from PIL import Image
 from legato.models import LegatoModel, LegatoSegmentProcessor
 from transformers import AutoProcessor, GenerationConfig
-from transformers.feature_extraction_utils import BatchFeature
-from transformers.models.mllama.processing_mllama import (
-    get_cross_attention_token_mask,
-    convert_sparse_cross_attention_mask_to_dense
-)
 from utils.merge_abc import merge_abc
 import torch.multiprocessing as mp
-from functools import partial
 
 # --- Global placeholders for worker processes ---
 worker_model = None

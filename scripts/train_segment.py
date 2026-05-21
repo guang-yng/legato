@@ -56,6 +56,10 @@ def main():
         model = AutoModel.from_pretrained(model_args.pretrained_model)
     else:
         config = AutoConfig.from_pretrained(model_args.model_config)
+        config._attn_implementation = "sdpa"
+        config.torch_dtype = torch.bfloat16
+        config.vision_config.torch_dtype = torch.bfloat16
+        config.text_config.torch_dtype = torch.bfloat16
         model = LegatoModel(config)
 
     processor = LegatoSegmentProcessor.from_pretrained("guangyangmusic/legato")
