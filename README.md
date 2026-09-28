@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
 
 Official repository for the paper:  
-**["LEGATO: Large-Scale End-to-End Generalizable Approach to Typeset OMR"](https://arxiv.org/abs/2506.19065)**
+**["LEGATO: Large-Scale End-to-End Generalizable Approach to Typeset OMR"](https://arxiv.org/abs/2506.19065)** — ICLR 2026
 
 ## 🛠️ Setup Instructions
 
@@ -178,6 +178,19 @@ PYTHONPATH=. python scripts/compute_TEDn_convert.py \
 
 This tool filters TEDn scores using a boolean mask indicating which samples failed kern-to-MusicXML conversion.
 
+The masks used for the evaluation sets in the paper are provided in `datasets/`:
+
+| Mask | Dataset | Convertible samples |
+|------|---------|---------------------|
+| `fail_mask_OpenScore-StringQuartets.json` | Camera OpenScore String Quartets (252) | 18 |
+| `fail_mask_OpenScore-StringQuartets_rendered.json` | Rendered OpenScore String Quartets (252) | 28 |
+| `fail_mask_OpenScore-Lieder.json` | Camera OpenScore Lieder (64, v1.2) | 4 |
+| `fail_mask_OpenScore-Lieder_rendered.json` | Rendered OpenScore Lieder (64, v1.2) | 4 |
+| `fail_mask_CameraIMSLP.json` | IMSLP Piano Scores (32) | 3 |
+
+`true` marks a sample whose SMT++ **kern output could not be converted to MusicXML; TEDn_convert is
+averaged over the remaining entries only.
+
 ### 🎵 OMR-NED Evaluation
 
 Compute Optical Music Recognition Normalized Edit Distance (OMR-NED) using the musicdiff library:
@@ -198,16 +211,35 @@ Requirements:
 - `musicdiff` library installed (`pip install musicdiff`)
 - Dataset must contain a `musicxml` column
 
+#### One-step pipeline
+
+`scripts/eval_pipeline_OMR-NED.py` chains ABC-to-MusicXML conversion and OMR-NED scoring, so a raw
+ABC prediction file can be evaluated in a single command:
+
+```bash
+PYTHONPATH=. python scripts/eval_pipeline_OMR-NED.py \
+    --input_file xxx_abc.json \
+    --ground_truth path/to/dataset
+```
+
+Pass a `xxx_xml.json` file instead to skip the conversion step. The script starts a virtual display
+before invoking MuseScore; use `--skip_xvnc` if `DISPLAY` is already set, or point `$XVNC_SCRIPT` at
+your own Xvnc launcher.
+
+> ⚠️ `utils/convert.py` and `scripts/compute_OMR-NED.py` infer the file type from the last
+> `_`-separated token of the filename, so avoid `.` in the stem (use `v1p1` rather than `v1.1`).
+
 ## 📄 Citation
 
 ```
-@misc{yang2025legatolargescaleendtoendgeneralizable,
-      title={LEGATO: Large-scale End-to-end Generalizable Approach to Typeset OMR}, 
-      author={Guang Yang and Victoria Ebert and Nazif Tamer and Brian Siyuan Zheng and Luiza Pozzobon and Noah A. Smith},
-      year={2025},
-      eprint={2506.19065},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2506.19065}, 
+@inproceedings{yang2026legato,
+  title={{LEGATO}: Large-scale End-to-end Generalizable Approach to Typeset {OMR}},
+  author={Guang Yang and Victoria Ebert and Nazif Can Tamer and Brian Siyuan Zheng and Luiza Amador Pozzobon and Noah A. Smith},
+  booktitle={The Fourteenth International Conference on Learning Representations},
+  year={2026},
+  eprint={2506.19065},
+  archivePrefix={arXiv},
+  primaryClass={cs.CV},
+  url={https://arxiv.org/abs/2506.19065}
 }
 ```

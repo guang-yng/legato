@@ -46,7 +46,7 @@ def main():
     parser.add_argument(
         "--skip_xvnc",
         action="store_true",
-        help="Skip xvnc startup (use if DISPLAY is already set)",
+        help="Skip xvnc startup (use if DISPLAY is already set). The xvnc script path can be overridden with $XVNC_SCRIPT.",
     )
     args = parser.parse_args()
 
@@ -57,7 +57,7 @@ def main():
 
     # Step 1: Start xvnc (virtual display) in background
     if not args.skip_xvnc:
-        xvnc_path = "/gscratch/ark/sharedmusic/software/xvnc.sh"
+        xvnc_path = os.environ.get("XVNC_SCRIPT", "/gscratch/ark/sharedmusic/software/xvnc.sh")
         if not os.path.isfile(xvnc_path):
             print(f"[WARNING] xvnc script not found at {xvnc_path}, skipping...")
         else:
