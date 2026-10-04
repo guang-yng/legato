@@ -212,11 +212,12 @@ def transcribe_segments(
     device: str,
     beam_size: int,
     max_length: int,
+    repetition_penalty: float = 1.1,
 ) -> Tuple[List[str], str]:
     generation_config = GenerationConfig(
         max_length=max_length,
         num_beams=beam_size,
-        repetition_penalty=1.1,
+        repetition_penalty=repetition_penalty,
     )
 
     predicted: List[str] = []
@@ -281,7 +282,13 @@ def main() -> int:
         default=None,
         help="Directory for the vertically concatenated PDF image. Defaults to <segments_dir>/rendered_pdfs.",
     )
-    parser.add_argument("--beam_size", type=int, default=10, help="Beam size for generation")
+    parser.add_argument("--beam_size", type=int, default=1, help="Beam size for generation (default: greedy)")
+    parser.add_argument(
+        "--repetition_penalty",
+        type=float,
+        default=1.1,
+        help="Repetition penalty for generation",
+    )
     parser.add_argument("--max_length", type=int, default=2048, help="Max length for generation")
     parser.add_argument("--fp16", action="store_true", help="Use fp16 precision for inference")
     parser.add_argument(
@@ -364,6 +371,7 @@ def main() -> int:
         device=device,
         beam_size=args.beam_size,
         max_length=args.max_length,
+        repetition_penalty=args.repetition_penalty,
     )
 
     if args.output_path:
