@@ -10,10 +10,10 @@ Decoding is fixed to the paper setting: greedy search with repetition penalty 1.
 Hub dataset id (its `train` split is used).
 
 Usage:
-    PYTHONPATH=. python scripts/eval_legato2.py \
-        --dataset_path guangyangmusic/IMSLP-Piano-Scores-private \
-        --model_path /gscratch/scrubbed/gyang1/legato-chekpoints/legato-segment-bytes-tokenizer-lr-3e-4-cosine-e5-b32-v4096 \
-        --output_path datasets/CameraIMSLP_legato2-v4096_abc.json \
+    python scripts/eval_legato2.py \
+        --dataset_path guangyangmusic/IMSLP-Piano-Scores \
+        --model_path guangyangmusic/legato-2 \
+        --output_path datasets/CameraIMSLP_legato2_abc.json \
         --num_gpus 2
 """
 import argparse
@@ -21,13 +21,37 @@ import json
 import os
 import sys
 
-import torch
-import torch.multiprocessing as mp
-from datasets import load_dataset, load_from_disk
-from tqdm import tqdm
-from ultralytics import YOLO
+from pathlib import Path
 
-from scripts.inference_legato2 import load_legato, process_image_single, transcribe_segments
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+import torch  # noqa: E402
+import torch.multiprocessing as mp  # noqa: E402
+from datasets import load_dataset, load_from_disk  # noqa: E402
+from tqdm import tqdm  # noqa: E402
+from ultralytics import YOLO  # noqa: E402
+
+from legato.pipeline import load_legato, process_image_single, transcribe_segments  # noqa: E402
+
+
+
+def resolve_segmenter(args):
+    """Same convention as Legato2.from_pretrained: segmenter.pt beside the model."""
+    if args.segmenter:
+        return args.segmenter
+    root = args.model_path
+    if not os.path.isdir(root):
+        from huggingface_hub import snapshot_download
+        root = snapshot_download(root)
+    path = os.path.join(root, "segmenter.pt")
+    if not os.path.exists(path):
+        raise SystemExit(
+            f"No segmentation weights at {path}. Pass --segmenter with the YOLO checkpoint, "
+            f"or use a model repository that ships segmenter.pt."
+        )
+    return path
 
 
 def load_pages(dataset_path):
@@ -52,7 +76,7 @@ def process_shard(args_tuple):
 
     dataset = load_pages(args.dataset_path)
     image_column = resolve_image_column(dataset, args.image_column)
-    yolo = YOLO(args.yolo_model_path)
+    yolo = YOLO(resolve_segmenter(args))
     model, processor = load_legato(args.model_path, args.processor_path, device, args.fp16)
 
     pages_dir = os.path.join(args.work_dir, "pages")
@@ -106,9 +130,9 @@ def main():
     parser.add_argument("--model_path", required=True, help="Legato2 model path or HF ID")
     parser.add_argument("--processor_path", default=None, help="Processor path (defaults to model_path)")
     parser.add_argument(
-        "--yolo_model_path",
-        default="/mmfs1/gscratch/ark/zhengbr/music_omr/data_generation/Segmentation/best.pt",
-        help="YOLOv8 model path for line segmentation",
+        "--segmenter",
+        default=None,
+        help="YOLO weights for line segmentation; defaults to segmenter.pt inside --model_path",
     )
     parser.add_argument("--yolo_conf", type=float, default=0.7)
     parser.add_argument("--yolo_imgsz", type=int, default=640)
