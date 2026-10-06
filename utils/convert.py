@@ -6,7 +6,15 @@ from argparse import ArgumentParser
 from tqdm import tqdm
 
 ABC2XML_CMD = ["python", "utils/abc2xml.py"]
-XMLFIX_CMD = ["software/mscore"]
+# MuseScore rewrites the MusicXML that abc2xml.py emits, and the published numbers were
+# produced with that step in place: skipping it shifts OMR-NED by one to two points. The
+# 3.6.2 AppImage needs an X display and a Qt stack, so on a headless node point
+# LEGATO_MSCORE at a wrapper that supplies them, for example
+#   LEGATO_MSCORE="apptainer exec musescore.sif xvfb-run -a software/mscore"
+XMLFIX_CMD = os.environ.get("LEGATO_MSCORE", "software/mscore").split()
+# Setting LEGATO_REQUIRE_MSCORE=1 turns a failed rewrite into an error instead of letting
+# the un-normalised XML through, which is what silently changed the scores before.
+REQUIRE_XMLFIX = os.environ.get("LEGATO_REQUIRE_MSCORE", "") not in ("", "0")
 
 def count_measure(abc_voice):
     return len(re.findall(r"\|\||\||::", abc_voice)) - (abc_voice.startswith('|'))
@@ -177,7 +185,10 @@ def convert_abc_to_xml(preds, tmp_dir):
         except:
             result = None
         if result is None or result.returncode != 0:
-            print(f"MuseScore XML formatting failed! Error: {result.stderr.decode('utf-8') if result is not None else 'Unknown error'}")
+            detail = result.stderr.decode("utf-8") if result is not None else "Unknown error"
+            if REQUIRE_XMLFIX:
+                raise RuntimeError(f"MuseScore XML formatting failed: {detail}")
+            print(f"MuseScore XML formatting failed! Error: {detail}")
 
         with open(tmp_musicxml_file, "r") as f:
             xmls.append(f.read())
