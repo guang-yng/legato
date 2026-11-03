@@ -1,3 +1,4 @@
+# Pinned to the environment behind the published Legato 2 results (uv, Python 3.12).
 accelerate==1.8.0
 datasets==3.2.0
 fire==0.7.0
@@ -5,10 +6,14 @@ transformers==4.54.0
 torch==2.6.0
 pillow==11.1.0
 numpy==1.26.4
-deepspeed
-Levenshtein
-tqdm
-wandb
-pyparsing
-zss
-musicdiff @ git+ssh://git@github.com/guang-yng/efficient-musicdiff.git
+deepspeed==0.19.7
+levenshtein==0.27.1
+tqdm==4.70.1
+wandb==0.30.0
+pyparsing==3.3.3
+zss==1.2.0
+ultralytics==8.4.14
+# OMR-NED scoring: musicdiff from our fork, with the music21 and converter21 versions it requires.
+musicdiff @ git+https://github.com/guang-yng/efficient-musicdiff.git@3d21fe869ebb1b8ba28e05a457f881d86bb5bb62
+music21==9.9.1
+converter21==4.0.1
