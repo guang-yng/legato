@@ -25,8 +25,8 @@ class LegatoModel(MllamaForConditionalGeneration):
                 self.model.vision_model = MllamaVisionModel.from_pretrained(encoder_ref)
                 for param in self.vision_model.parameters():
                     param.requires_grad = False
-            else:
-                self.model.vision_model = None # Remove vision model and load it later
+            # Otherwise keep the freshly built encoder: from_pretrained fills it from the
+            # checkpoint, or loads encoder_ref if the checkpoint has no encoder weights.
         elif load_pretrained_encoder:
             raise ValueError(
                 "The configuration does not specify 'encoder_pretrained_model_name_or_path'. "
@@ -46,15 +46,17 @@ class LegatoModel(MllamaForConditionalGeneration):
                 raise ValueError(
                     "'load_pretrained_encoder=False' is contradicted with from_pretrained. "
                 )
-        model = super().from_pretrained(
+        output_loading_info = kwargs.pop("output_loading_info", False)
+        model, loading_info = super().from_pretrained(
             pretrained_model_name_or_path, 
             *model_args, 
-            load_pretrained_encoder=False, # Load the vision encoder later
+            load_pretrained_encoder=False, # Load the vision encoder later if the checkpoint lacks it
+            output_loading_info=True,
             **kwargs
         )
 
-        # Check if the encoder is already loaded from the checkpoint
-        if model.vision_model is None:
+        # Released checkpoints ship the (frozen) encoder; only fall back to encoder_ref without it
+        if any("vision_model." in key for key in loading_info["missing_keys"]):
             # Retrieve the encoder reference from the configuration
             encoder_ref = getattr(model.config, 'encoder_pretrained_model_name_or_path', None)
             if encoder_ref is None:
@@ -69,9 +71,10 @@ class LegatoModel(MllamaForConditionalGeneration):
             for param in model.vision_model.parameters():
                 param.requires_grad = False
         else:
-            model.config.encoder_pretrained_model_name_or_path = model.vision_model.config.name_or_path
+            for param in model.vision_model.parameters():
+                param.requires_grad = False
 
-        return model
+        return (model, loading_info) if output_loading_info else model
 
     def save_pretrained(
         self, 
