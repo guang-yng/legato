@@ -13,7 +13,7 @@ single system. The composition belongs one level up.
 
     from legato.pipeline import Legato2
 
-    omr = Legato2.from_pretrained("guangyangmusic/legato-2")
+    omr = Legato2.from_pretrained("guang-yang/legato-2")
     abc = omr("page.png")
     abc = omr("page.png", yolo_conf=0.5, beam_size=10)
 

@@ -18,7 +18,7 @@ ones -- across page boundaries too.
 Usage:
     python scripts/eval_pdmx_e2e.py \\
         --png_dir /path/to/PDMX_v1/png_files \\
-        --model_path guangyangmusic/legato-2 \\
+        --model_path guang-yang/legato-2 \\
         --page_width 0 \\
         --num_gpus 4 \\
         --work_dir pdmx_work \\

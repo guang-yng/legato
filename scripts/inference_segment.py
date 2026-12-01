@@ -120,7 +120,7 @@ def process_chunk(args_tuple):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Inference script for Legato model. Output to standard output.")
-    parser.add_argument("--model_path", type=str, default="guangyangmusic/legato", help="Path to the trained model")
+    parser.add_argument("--model_path", type=str, default="guang-yang/legato", help="Path to the trained model")
     parser.add_argument("--processor_path", type=str, default=None, help="Path to the processor (tokenizer)")
     parser.add_argument("--image_path", type=str, required=True, help="Path to the input image or directory containing images for inference")
     parser.add_argument("--output_path", type=str, default=None, help="Path to save the predictions")

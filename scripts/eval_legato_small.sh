@@ -10,9 +10,9 @@ accelerate launch --config_file configs/inference.yaml --main_process_port $PORT
     scripts/train.py configs/legato-small-eval.json 
 
 # DDP EVALUTE HUGGINGFACE CKPT
-CKPT_NAME=guangyangmusic/legato-small # You can change this to any checkpoint you want to evaluate (either local or on huggingface)
+CKPT_NAME=guang-yang/legato-small # You can change this to any checkpoint you want to evaluate (either local or on huggingface)
 accelerate launch --config_file configs/inference.yaml --main_process_port $PORT \
-    scripts/train.py --model_config guangyangmusic/legato-small \
+    scripts/train.py --model_config guang-yang/legato-small \
     --pretrained_model $CKPT_NAME \
     --restore_callback_states_from_checkpoint \
     --dataset_path datasets/PDMX-Synth \
@@ -31,7 +31,7 @@ accelerate launch --config_file configs/inference.yaml --main_process_port $PORT
 # DDP EVALUTE SPECIFIC CKPT
 CKPT_NAME=$OUTPUT_DIR/checkpoint-20000 # You can change this to any checkpoint you want to evaluate (either local or on huggingface)
 accelerate launch --config_file configs/inference.yaml --main_process_port $PORT \
-    scripts/train.py --model_config guangyangmusic/legato-small \
+    scripts/train.py --model_config guang-yang/legato-small \
     --pretrained_model $CKPT_NAME \
     --restore_callback_states_from_checkpoint \
     --dataset_path datasets/PDMX-Synth \
@@ -50,7 +50,7 @@ accelerate launch --config_file configs/inference.yaml --main_process_port $PORT
 
 # DDP EVALUTE ALL CKPTS
 accelerate launch --config_file configs/inference.yaml --main_process_port $PORT \
-    scripts/train.py --model_config guangyangmusic/legato-small \
+    scripts/train.py --model_config guang-yang/legato-small \
     --restore_callback_states_from_checkpoint \
     --dataset_path datasets/PDMX-Synth \
     --mini_val_file datasets/mini_val.json \

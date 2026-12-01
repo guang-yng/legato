@@ -17,7 +17,7 @@ def remove_special_tokens(arrays, special_tokens):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Inference script for Legato model. Output to standard output.")
-    parser.add_argument("--model_path", type=str, default="guangyangmusic/legato", help="Path to the trained model")
+    parser.add_argument("--model_path", type=str, default="guang-yang/legato", help="Path to the trained model")
     parser.add_argument("--processor_path", type=str, default=None, help="Path to the processor (tokenizer)")
     parser.add_argument("--device", type=str, default="cuda", help="Device to run the model on (e.g., 'cuda' or 'cpu')")
     parser.add_argument("--image_path", type=str, required=True, help="Path to the input image or directory containing images for inference")

@@ -62,7 +62,7 @@ def main():
         config.text_config.torch_dtype = torch.bfloat16
         model = LegatoModel(config)
 
-    processor = LegatoSegmentProcessor.from_pretrained("guangyangmusic/legato")
+    processor = LegatoSegmentProcessor.from_pretrained("guang-yang/legato")
     tokenizer = processor.tokenizer
 
     # def get_metric_target(examples):
