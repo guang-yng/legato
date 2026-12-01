@@ -1,0 +1,34 @@
+Bootstrap: docker
+# ubuntu:22.04, linux/amd64 manifest pulled on 2026-11-03. Audiveris 5.11.0 needs GLIBC 2.34.
+From: ubuntu@sha256:8a2321a92b438238f93b4346fff61bc4259c99fdd4d9b52ee86f153fee0c344f
+
+# Both files come from fetch.sh; build from the directory it wrote (see build.sh).
+%files
+    Audiveris-5.11.0-ubuntu22.04-x86_64.deb /opt/build/audiveris.deb
+    eng.traineddata /opt/build/eng.traineddata
+
+%post
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+    echo "ae714594f40e54b1a4951fc3f914f08ae38fe5d07b7f2283b1a904fdb6e0a318  /opt/build/audiveris.deb" | sha256sum -c -
+    echo "daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047  /opt/build/eng.traineddata" | sha256sum -c -
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends \
+        libasound2 libbsd0 libmd0 libx11-6 libxau6 libxcb1 libxdmcp6 \
+        libxext6 libxi6 libxrender1 libxtst6 zlib1g \
+        libgtk-3-0 libglib2.0-0 libfreetype6 libfontconfig1 \
+        tesseract-ocr tesseract-ocr-eng libtesseract-dev libleptonica-dev \
+        xvfb ca-certificates
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+    # Audiveris bundles its own Java runtime and Tesseract 5.5.2; only the language data
+    # is taken from TESSDATA_PREFIX, which must hold the legacy-capable English model.
+    dpkg -x /opt/build/audiveris.deb /
+    rm -rf /usr/share/tesseract-ocr/4.00/tessdata/*
+    mv /opt/build/eng.traineddata /usr/share/tesseract-ocr/4.00/tessdata/
+    rm -r /opt/build
+
+%environment
+    export TESSDATA_PREFIX=/usr/share/tesseract-ocr/4.00/tessdata
+
+%runscript
+    exec xvfb-run -a /opt/audiveris/bin/Audiveris "$@"

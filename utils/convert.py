@@ -6,7 +6,15 @@ from argparse import ArgumentParser
 from tqdm import tqdm
 
 ABC2XML_CMD = ["python", "utils/abc2xml.py"]
-XMLFIX_CMD = ["software/mscore"]
+# MuseScore rewrites the MusicXML that abc2xml.py emits, and the published numbers were
+# produced with that step in place: skipping it shifts OMR-NED by one to two points. The
+# 3.6.2 AppImage needs an X display and a Qt stack, so on a headless node point
+# LEGATO_MSCORE at a wrapper that supplies them, for example
+#   LEGATO_MSCORE="apptainer exec musescore.sif xvfb-run -a software/mscore"
+XMLFIX_CMD = os.environ.get("LEGATO_MSCORE", "software/mscore").split()
+# Setting LEGATO_REQUIRE_MSCORE=1 turns a failed rewrite into an error instead of letting
+# the un-normalised XML through, which is what silently changed the scores before.
+REQUIRE_XMLFIX = os.environ.get("LEGATO_REQUIRE_MSCORE", "") not in ("", "0")
 
 def count_measure(abc_voice):
     return len(re.findall(r"\|\||\||::", abc_voice)) - (abc_voice.startswith('|'))
@@ -43,8 +51,13 @@ def cleanup_abc(abc):
     # Fix voice name for piano
     m = re.search(r"V:1 (\w+)(.*)\n", abc)
     if m is None:
-        print("No voice found. Use empty XML instead.")
-        return ''
+        if re.search(r"^V:", abc, flags=re.MULTILINE):
+            print("No voice found. Use empty XML instead.")
+            return ''
+        # Single-voice ABC carries no V: header at all, which is how a monophonic tune is
+        # normally written. Legato always emits headers, but a baseline need not, so the
+        # body is passed through instead of being discarded.
+        return abc
     abc = abc.replace(m.group(0), f"V:1 {m.group(1)} nm=\"Piano\" snm=\"Pno.\"\n")
 
     # Complete brackets in %%score
@@ -68,7 +81,12 @@ def cleanup_abc(abc):
             # Fill unfinished lines
             abc = abc[:m[-1][0] + 1]
             total_voices = max([int(v[2:]) for v in re.findall(r"V:\d+", abc)])
-            voice_start_loc = re.search(r"(V:\d+\n([^V]+|$))+", abc).start()
+            voice_bodies = re.search(r"(V:\d+\n([^V]+|$))+", abc)
+            if voice_bodies is None:
+                # No voice body to pad: leave the ABC as it is rather than failing the
+                # whole prediction. Models occasionally emit headers with no notes.
+                return abc
+            voice_start_loc = voice_bodies.start()
             header = abc[:voice_start_loc]
             voice_contents = re.findall(r"V:\d+\n([^V]+|$)", abc[voice_start_loc:])
             assert len(voice_contents) > 0 
@@ -86,12 +104,20 @@ def cleanup_abc(abc):
                 lines = lines[:ending_line+1]
                 voice_contents[0] = "\n".join(lines) + "\n"
                 num_measures = [count_measure(content) for content in voice_contents]
-                ending = re.findall(rf"\|(.[^\|]*%\d+\n)", voice_contents[0])[-1]
+                endings = re.findall(rf"\|(.[^\|]*%\d+\n)", voice_contents[0])
+                if not endings:
+                    # Nothing that looks like a numbered bar to pad against; the ABC is
+                    # left as it is rather than failing the whole prediction.
+                    return abc
+                ending = endings[-1]
             else:
                 # Multiple voice, truncate or fill the last voice to match the first voice
                 num_measures = [count_measure(content) for content in voice_contents[:-1]]
                 cur_gen_measures = count_measure(voice_contents[-1])
-                ending = re.findall(rf"\|(.[^\|]*%\d+\n)", voice_contents[0])[-1]
+                endings = re.findall(rf"\|(.[^\|]*%\d+\n)", voice_contents[0])
+                if not endings:
+                    return abc
+                ending = endings[-1]
                 if cur_gen_measures > num_measures[0]:
                     lines = voice_contents[-1].split("\n")
                     if len(lines) <= (num_measures[0]-1)//5:
@@ -159,7 +185,10 @@ def convert_abc_to_xml(preds, tmp_dir):
         except:
             result = None
         if result is None or result.returncode != 0:
-            print(f"MuseScore XML formatting failed! Error: {result.stderr.decode('utf-8') if result is not None else 'Unknown error'}")
+            detail = result.stderr.decode("utf-8") if result is not None else "Unknown error"
+            if REQUIRE_XMLFIX:
+                raise RuntimeError(f"MuseScore XML formatting failed: {detail}")
+            print(f"MuseScore XML formatting failed! Error: {detail}")
 
         with open(tmp_musicxml_file, "r") as f:
             xmls.append(f.read())
