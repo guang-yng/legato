@@ -11,8 +11,8 @@ Hub dataset id (its `train` split is used).
 
 Usage:
     python scripts/eval_legato2.py \
-        --dataset_path guangyangmusic/IMSLP-Piano-Scores \
-        --model_path guangyangmusic/legato-2 \
+        --dataset_path guang-yang/IMSLP-Piano-Scores \
+        --model_path guang-yang/legato-2 \
         --output_path datasets/CameraIMSLP_legato2_abc.json \
         --num_gpus 2
 """

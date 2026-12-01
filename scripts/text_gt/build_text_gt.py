@@ -24,7 +24,7 @@ from argparse import ArgumentParser
 
 from datasets import load_dataset
 
-DATASET = "guangyangmusic/OpenScore-StringQuartets"
+DATASET = "guang-yang/OpenScore-StringQuartets"
 REVISION = "7a11fe07f9aeb504d3e2331e4018f2dcae01150d"
 XML2ABC_CMD = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "xml2abc_v174.py"),
                "-m", "0", "-d", "8", "-x", "-i"]

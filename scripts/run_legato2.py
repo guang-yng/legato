@@ -4,7 +4,7 @@
 The pipeline lives in legato/pipeline.py; this is the command line around it. Use
 scripts/eval_legato2.py for a whole dataset instead.
 
-    python scripts/run_legato2.py --image_path page.png --model_path guangyangmusic/legato-2
+    python scripts/run_legato2.py --image_path page.png --model_path guang-yang/legato-2
 
 A PDF is rendered to a single tall image first, so a multi-page score is read as one piece
 and later systems stay conditioned on the ones before them.
@@ -36,7 +36,7 @@ def main() -> int:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--image_path", required=True, help="Image or PDF to transcribe")
     p.add_argument("--model_path", required=True,
-                   help="Model directory or Hugging Face repository, e.g. guangyangmusic/legato-2")
+                   help="Model directory or Hugging Face repository, e.g. guang-yang/legato-2")
     p.add_argument("--processor_path", default=None, help="Defaults to --model_path")
     p.add_argument("--segmenter", default=None,
                    help="YOLO weights; defaults to segmenter.pt inside --model_path")

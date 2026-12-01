@@ -11,7 +11,7 @@ if __name__ == "__main__":
     parser = ArgumentParser(description="Compute ABC Error Rates")
     parser.add_argument("--prediction_file", type=str, help="Path to the XML prediction JSON file")
     parser.add_argument("--ground_truth", type=str, help="Path to the dataset")
-    parser.add_argument("--tokenizer_path", type=str, default="guangyangmusic/legato", help="Path to the tokenizer, used to process ground truth in dataset")
+    parser.add_argument("--tokenizer_path", type=str, default="guang-yang/legato", help="Path to the tokenizer, used to process ground truth in dataset")
     parser.add_argument("--num_workers", type=int, default=4, help="Number of workers for parallel processing")
 
     args = parser.parse_args()

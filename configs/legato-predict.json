@@ -1,6 +1,6 @@
 {
-    "model_config": "guangyangmusic/legato",
-    "pretrained_model": "guangyangmusic/legato",
+    "model_config": "guang-yang/legato",
+    "pretrained_model": "guang-yang/legato",
 
     "dataset_path": "datasets/PDMX-Synth",
     "mini_test_file": "datasets/mini_test.json",

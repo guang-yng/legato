@@ -21,7 +21,7 @@ Both models are released together in one repository, because a change to either 
 
 |Model|Link|
 |-|-|
-|legato-2|[guangyangmusic/legato-2](https://huggingface.co/guangyangmusic/legato-2)|
+|legato-2|[guang-yang/legato-2](https://huggingface.co/guang-yang/legato-2)|
 
 `model.safetensors` is the transcriber and `segmenter.pt` is the YOLO line detector.
 
@@ -45,7 +45,7 @@ Run from the repository root:
 ```python
 from legato.pipeline import Legato2
 
-omr = Legato2.from_pretrained("guangyangmusic/legato-2", device="cuda:0")
+omr = Legato2.from_pretrained("guang-yang/legato-2", device="cuda:0")
 abc = omr("page.png")
 abc = omr("page.png", beam_size=10, yolo_conf=0.5)  # override the defaults per call
 ```
@@ -53,8 +53,8 @@ abc = omr("page.png", beam_size=10, yolo_conf=0.5)  # override the defaults per 
 ### Command line
 
 ```bash
-python scripts/run_legato2.py --image_path page.png --model_path guangyangmusic/legato-2
-python scripts/run_legato2.py --image_path score.pdf --model_path guangyangmusic/legato-2 --output score.abc
+python scripts/run_legato2.py --image_path page.png --model_path guang-yang/legato-2
+python scripts/run_legato2.py --image_path score.pdf --model_path guang-yang/legato-2 --output score.abc
 ```
 
 A PDF is rendered to one tall image first, so a multi-page score is read as a single piece and
@@ -76,8 +76,8 @@ dataset can be a Hugging Face dataset ID or a dataset saved with `save_to_disk`.
 ```bash
 # Camera OpenScore String Quartets
 python scripts/eval_legato2.py \
-    --dataset_path guangyangmusic/OpenScore-StringQuartets \
-    --model_path guangyangmusic/legato-2 \
+    --dataset_path guang-yang/OpenScore-StringQuartets \
+    --model_path guang-yang/legato-2 \
     --output_path outputs/StringQuartets-camera_legato2_abc.json \
     --gt_json outputs/StringQuartets_gt.json \
     --num_gpus 2
