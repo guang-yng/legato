@@ -6,6 +6,7 @@ transformers==4.54.0
 torch==2.6.0
 pillow==11.1.0
 numpy==1.26.4
+pyarrow==25.0.1  # pyarrow 26 requires NumPy 2
 deepspeed==0.19.7
 levenshtein==0.27.1
 tqdm==4.70.1
@@ -17,3 +18,6 @@ ultralytics==8.4.14
 musicdiff @ git+https://github.com/guang-yng/efficient-musicdiff.git@3d21fe869ebb1b8ba28e05a457f881d86bb5bb62
 music21==9.9.1
 converter21==4.0.1
+# Text-recognition evaluation (scripts/eval_text.py).
+edist==1.2.2
+regex==2026.9.29

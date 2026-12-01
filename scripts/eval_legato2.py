@@ -81,7 +81,7 @@ def process_shard(args_tuple):
 
     pages_dir = os.path.join(args.work_dir, "pages")
     segments_dir = os.path.join(args.work_dir, "segments")
-    results_dir = os.path.join(args.work_dir, "results")
+    results_dir = args.results_dir or os.path.join(args.work_dir, "results")
     os.makedirs(pages_dir, exist_ok=True)
     os.makedirs(results_dir, exist_ok=True)
 
@@ -142,6 +142,9 @@ def main():
     parser.add_argument("--fp16", action="store_true")
     parser.add_argument("--num_gpus", type=int, default=1)
     parser.add_argument("--work_dir", default=None, help="Where page images and segments are written (default: <output>_work)")
+    parser.add_argument("--results_dir", default=None,
+                        help="Where per-page results are kept for resuming (default: <work_dir>/results); "
+                             "lets the bulky pages and segments live on node-local storage")
     parser.add_argument("--output_path", required=True, help="Output JSON; should end with _abc.json for the OMR-NED pipeline")
     parser.add_argument("--gt_json", default=None, help="Also write the dataset's musicxml column here, for use as --ground_truth")
     args = parser.parse_args()

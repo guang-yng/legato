@@ -108,12 +108,26 @@ step is part of the measurement: skipping it shifts the scores by one to two poi
 
 | Dataset | Legato 2 | LEGATO | Audiveris | Gemini 3.1 Pro |
 |---|---:|---:|---:|---:|
-| Camera OpenScore String Quartets | **31.6** | 58.3 | 69.3 | 94.8 |
-| Rendered OpenScore String Quartets | **17.1** | 32.6 | 36.8 | 93.5 |
-| Camera OpenScore Lieder (v1.2) | **38.3** | 49.0 | 52.1 | 87.2 |
-| Rendered OpenScore Lieder (v1.2) | **27.7** | 34.4 | 29.9 | 86.7 |
-| IMSLP Piano Scores | **36.6** | 43.8 | 66.0 | 89.1 |
-| PDMX-Synth test (page level) | **21.7** | 27.4 | 34.7 | 85.2 |
+| Camera OpenScore String Quartets | **31.6** | 58.3 | 70.6 | 94.8 |
+| Rendered OpenScore String Quartets | **17.1** | 32.6 | 37.8 | 93.5 |
+| Camera OpenScore Lieder (v1.2) | **38.3** | 49.0 | 52.0 | 87.2 |
+| Rendered OpenScore Lieder (v1.2) | **27.7** | 34.4 | 29.5 | 86.7 |
+| IMSLP Piano Scores | **36.6** | 43.8 | 66.1 | 89.1 |
+| PDMX-Synth test (page level) | **21.7** | 27.4 | 35.3 | 85.2 |
+
+All four systems are scored with the pipeline above. Audiveris is version 5.11.0 with text
+recognition enabled (see [`scripts/audiveris`](scripts/audiveris)). These figures differ from the first
+arXiv version of the paper because the evaluation was made fully end to end and pinned: PDMX-Synth
+pages are segmented by YOLO instead of using stored system crops, IMSLP Piano Scores uses the
+PNG images released on Hugging Face, OpenScore Lieder uses version 1.2, and LEGATO is re-run
+under the same setup. The next arXiv version will report these numbers.
+
+### Text recognition
+
+`scripts/eval_text.py` computes the character error rates of the paper's text-recognition table
+on rendered OpenScore String Quartets. Its reference text is built by
+`scripts/text_gt/build_text_gt.py`, which converts each page's MusicXML with xml2abc v174 and
+corrects titles, composers and part names to match the printed page.
 
 ## 🔥 Training
 

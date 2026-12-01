@@ -123,7 +123,7 @@ def process_shard(args_tuple):
     model, processor = load_legato(args.model_path, args.processor_path, device, args.fp16)
 
     segments_dir = os.path.join(args.work_dir, "segments")
-    results_dir = os.path.join(args.work_dir, "results")
+    results_dir = args.results_dir or os.path.join(args.work_dir, "results")
     pages_dir = os.path.join(args.work_dir, "pages")
     os.makedirs(results_dir, exist_ok=True)
     os.makedirs(pages_dir, exist_ok=True)
@@ -162,6 +162,7 @@ def process_shard(args_tuple):
         segs, merged = transcribe_segments(
             seg_paths, model, processor, device=device,
             beam_size=args.beam_size, max_length=args.max_length,
+            repetition_penalty=args.repetition_penalty,
         )
         result = (idx, segs, merged, seg_paths)
         with open(rp + ".tmp", "w") as f:
@@ -188,10 +189,13 @@ def main():
     ap.add_argument("--yolo_conf", type=float, default=DEFAULT_YOLO_CONF)
     ap.add_argument("--yolo_imgsz", type=int, default=DEFAULT_YOLO_IMGSZ)
     ap.add_argument("--beam_size", type=int, default=DEFAULT_BEAM_SIZE)
+    ap.add_argument("--repetition_penalty", type=float, default=1.1)
     ap.add_argument("--max_length", type=int, default=DEFAULT_MAX_LENGTH)
     ap.add_argument("--fp16", action="store_true")
     ap.add_argument("--num_gpus", type=int, default=1)
     ap.add_argument("--work_dir", required=True)
+    ap.add_argument("--results_dir", default=None,
+                    help="Where per-piece results are kept for resuming (default: <work_dir>/results)")
     ap.add_argument("--output_path", required=True)
     args = ap.parse_args()
     if not args.png_dir:
@@ -202,7 +206,7 @@ def main():
 
     n = len(load_from_disk(args.dataset_path)[args.split])
     num_gpus = min(args.num_gpus, torch.cuda.device_count(), n)
-    print(f"{n} pieces, {num_gpus} GPUs, beam_size={args.beam_size}, repetition_penalty=1.1, "
+    print(f"{n} pieces, {num_gpus} GPUs, beam_size={args.beam_size}, repetition_penalty={args.repetition_penalty}, "
           f"pages from {args.png_dir}, work_dir={args.work_dir}", flush=True)
 
     shards = [(g, list(range(g, n, num_gpus)), args) for g in range(num_gpus)]
