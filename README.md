@@ -65,6 +65,11 @@ as JSON.
 Decoding defaults follow the paper: greedy search (beam size 1), repetition penalty 1.1 and a
 maximum length of 2048. Segmentation uses confidence 0.7 at image size 640.
 
+On Apple silicon, run on the CPU (`device="cpu"`, the command-line default on a Mac). With the
+pinned torch 2.6, generation on MPS crashes in grouped-query attention, and loading with
+`attn_implementation="eager"`, which avoids the crash, was about eight times slower than the CPU
+in our test.
+
 ## 🎯 Evaluation
 
 ### Benchmarks
